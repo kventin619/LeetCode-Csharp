@@ -1,1 +1,28 @@
-[{"Id":0,"Name":"Maxima","products":[{"Id":0,"Name":"Mars","Counter":1}]},{"Id":0,"Name":"Rimi","products":[{"Id":0,"Name":"Mars","Counter":1}]},{"Id":0,"Name":"Lidl","products":[]}]
+[
+  {
+    "Name": "Abava",
+    "products": [
+      {
+        "Name": "Mars",
+        "Counter": 2
+      }
+    ]
+  },
+  {
+    "Name": "Lidl",
+    "products": [
+      {
+        "Name": "Mars",
+        "Counter": 5
+      }
+    ]
+  },
+  {
+    "Name": "Maxima",
+    "products": []
+  },
+  {
+    "Name": "Rimi",
+    "products": []
+  }
+]
