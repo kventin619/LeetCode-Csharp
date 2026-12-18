@@ -1,6 +1,6 @@
 using System;
 
-namespace LeetCode.CSharp;
+namespace CSharpPractice;
 
 public class MergeSortedArray
 {
@@ -33,7 +33,7 @@ public class MergeSortedArray
             {
                 
         
-            if(nums1[i] >= 0 && nums1[i] > nums2[j])
+            if(i >= 0 && nums1[i] > nums2[j])
             {
                 nums1[k] = nums1[i];
                 k--;
