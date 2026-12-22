@@ -16,29 +16,45 @@ public class Werehouse
         set { _products = value; }
     }
 
-    public void AddProduct(Product product)
+    public int Capacity { get; internal set; }
+
+
+    public bool isFits(int amount) => products.Sum(x => x.Counter) < Capacity - amount;
+
+    public void AddProduct(string productName, int amount)
     {
-        var exProduct = _products.FirstOrDefault(x => x.Name == product.Name);
-        if (exProduct == null)
+        var exProduct = _products.FirstOrDefault(x => x.Name == productName);
+
+        if (!isFits(amount)) throw new WerehouseException("Out of capacity range");
+
+
+        if (exProduct != null && amount > 0)
         {
-            exProduct = product;
-            _products.Add(exProduct);
+            exProduct.Counter += amount;
+
         }
-        exProduct.Counter++;
+        else
+        {
+            _products.Add(new Product() { Name = productName, Counter = amount });
+        }
+
     }
 
-    public void RemoveProduct(Product product)
+
+
+    public void RemoveProduct(string productName, int amount)
     {
-        var exProduct = _products.FirstOrDefault(x => x.Name == product.Name);
-        if (exProduct != null)
+        var exProduct = _products.FirstOrDefault(x => x.Name == productName);
+
+        if (exProduct != null && amount > 0 && amount <= exProduct.Counter)
         {
-            if (exProduct.Counter > 1)
+            if (exProduct.Counter == amount)
             {
-                product.Counter--;
+                _products.Remove(exProduct);
             }
             else
             {
-                _products.Remove(exProduct);
+                exProduct.Counter -= amount;
             }
         }
     }
@@ -46,6 +62,6 @@ public class Werehouse
     public class Product
     {
         public string Name { get; set; }
-        public int Counter { get; set; } = 0;
+        public int Counter { get; set; }
     }
 }

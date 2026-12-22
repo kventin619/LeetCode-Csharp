@@ -13,8 +13,17 @@ public class Program
         LoadWerehouse();
         var flag = false;
 
+        var eMessage = string.Empty;
+
         while (!flag)
         {
+            Console.Clear();
+            if (eMessage != string.Empty)
+            {
+                Console.WriteLine(eMessage);
+                eMessage = string.Empty;
+            }
+
             System.Console.WriteLine(
                 "Please choose option : \n"
                     + " 1. Add werehouse \n"
@@ -27,31 +36,39 @@ public class Program
 
             var enter = Console.ReadLine();
 
-            switch (enter)
+            try
             {
-                case "1":
-                    AddWerehouse();
-                    break;
+                switch (enter)
+                {
+                    case "1":
+                        AddWerehouse();
+                        break;
 
-                case "2":
-                    AddProductToWerehouse();
-                    break;
+                    case "2":
+                        AddProductToWerehouse();
+                        break;
 
-                case "3":
-                    RemoveWarehouse();
-                    break;
+                    case "3":
+                        RemoveWarehouse();
+                        break;
 
-                case "4":
-                    RemoveProduct();
-                    break;
+                    case "4":
+                        RemoveProduct();
+                        break;
 
-                case "5":
-                    MoveProduct();
-                    break;
+                    case "5":
+                        MoveProduct();
+                        break;
 
-                default:
-                    System.Console.WriteLine("idi nahuj");
-                    break;
+                    default:
+                        System.Console.WriteLine("idi nahuj");
+                        break;
+                }
+            }
+            catch (WerehouseException e)
+            {
+
+                eMessage = e.Message;
             }
         }
     }
@@ -72,9 +89,17 @@ public class Program
         {
             var moveProduct = ChooseProduct(fromWerehouse);
 
-            _werehouses.First(x => x.Name == toWerehouse.Name).AddProduct(moveProduct);
-            _werehouses.First(x => x.Name == fromWerehouse.Name).RemoveProduct(moveProduct);
-            SaveWerehouseToFile();
+            Console.WriteLine("Amount: ");
+            if (int.TryParse(Console.ReadLine(), out int amount))
+            {
+
+                fromWerehouse.RemoveProduct(moveProduct.Name, amount);
+                toWerehouse.AddProduct(moveProduct.Name, amount);
+                SaveWerehouseToFile();
+
+            }
+
+
         }
         else
         {
@@ -86,9 +111,19 @@ public class Program
     {
         if (File.Exists(werehousesJson))
         {
-            _werehouses = JsonSerializer.Deserialize<List<Werehouse>>(
-                File.ReadAllText(werehousesJson)
-            );
+            try
+            {
+                _werehouses = JsonSerializer.Deserialize<List<Werehouse>>(
+                    File.ReadAllText(werehousesJson)
+                );
+            }
+            catch (Exception ex)
+            {
+
+            }
+
+
+
         }
     }
 
@@ -96,7 +131,11 @@ public class Program
     {
         if (!File.Exists(werehousesJson))
         {
-            File.Create(werehousesJson);
+            using (var fileCreate = File.Create(werehousesJson))
+            {
+
+            }
+
             // File.SetUnixFileMode(werehousesJson,UnixFileMode.UserExecute|UnixFileMode.UserWrite|UnixFileMode.UserRead);
         }
         var options = new JsonSerializerOptions
@@ -128,13 +167,17 @@ public class Program
         if (werehouse != null)
         {
             System.Console.WriteLine("Enter product");
-            var enterProduct = Console.ReadLine();
+            var enterProductName = Console.ReadLine();
 
-            if (enterProduct.Length > 1)
+            if (enterProductName.Length > 1)
             {
-                werehouse.AddProduct(new Werehouse.Product() { Name = enterProduct });
+                Console.WriteLine("Amount: ");
+                if (int.TryParse(Console.ReadLine(), out int amount))
+                {
+                    werehouse.AddProduct(enterProductName, amount);
 
-                SaveWerehouseToFile();
+                    SaveWerehouseToFile();
+                }
             }
             else
             {
@@ -153,29 +196,20 @@ public class Program
         var products = werehouse.products.OrderBy(x => x.Name).ToList();
 
         int i = 0;
-
         products.ForEach(x => System.Console.WriteLine($"{i++}. {x.Name} (x{x.Counter})"));
 
         var enter = int.TryParse(Console.ReadLine(), out int enterInt);
 
-        if (enter)
-        {
-            var exProduct = products.FirstOrDefault(x => x.Name == products[enterInt].Name);
+        if (!enter || enterInt >= i || enterInt <= 0) throw new WerehouseException("Incorrect product");
 
-            if (exProduct != null)
-            {
-                return exProduct;
-            }
-            else
-            {
-                System.Console.WriteLine("No such product");
-            }
-        }
-        else
-        {
-            System.Console.WriteLine("Incorrect number");
-        }
-        return null;
+        var exProduct = products.FirstOrDefault(x => x.Name == products[enterInt].Name);
+
+        if (exProduct == null) System.Console.WriteLine("No such product");
+
+
+        return exProduct;
+
+
     }
 
     public static void RemoveProduct()
@@ -209,8 +243,11 @@ public class Program
 
         for (int i = 0; i < printWerehouses.Count; i++)
         {
-            System.Console.WriteLine(i + ". " + printWerehouses[i].Name);
+
+            var productSum2 = printWerehouses[i].products.Sum(x => x.Counter);
+            System.Console.WriteLine($"{i}. {printWerehouses[i].Name}. Products sumarry = {productSum2}");
         }
+
 
         var enter = int.TryParse(Console.ReadLine(), out int enterInt);
 
@@ -227,6 +264,7 @@ public class Program
 
     public static void AddWerehouse()
     {
+
         System.Console.WriteLine("Choose name");
         var name = Console.ReadLine();
 
@@ -237,7 +275,7 @@ public class Program
             return;
         }
 
-        _werehouses.Add(new Werehouse() { Name = name });
+        _werehouses.Add(new Werehouse() { Name = name, Capacity = 20 });
         SaveWerehouseToFile();
     }
 }
