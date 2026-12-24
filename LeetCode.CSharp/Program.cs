@@ -2,18 +2,29 @@
 using System.Text.Json;
 using CSharpPractice;
 using LeetCode.CSharp;
+using LeetCode.CSharp.Exceptions;
 
 public class Program
 {
-    public static List<Werehouse> _werehouses = new List<Werehouse>();
+    public static List<Warehouse> _werehouses = new List<Warehouse>();
     public static string werehousesJson = "Werehouses.json";
+    public static ConsoleMenu consoleMenu = new ConsoleMenu();
+
 
     public static void Main(string[] args)
     {
+        Console.CursorVisible = false;
+
+        //TestClass.Run(); Console.ReadLine();
+
+
+
+
         LoadWerehouse();
         var flag = false;
 
         var eMessage = string.Empty;
+
 
         while (!flag)
         {
@@ -24,48 +35,56 @@ public class Program
                 eMessage = string.Empty;
             }
 
-            System.Console.WriteLine(
-                "Please choose option : \n"
-                    + " 1. Add werehouse \n"
-                    + " 2. Add product \n"
-                    + " 3. Remove warehouse\n"
-                    + " 4. Remove product\n"
-                    + " 5. Move product"
-                    + "\n 0. Quit"
-            );
 
-            var enter = Console.ReadLine();
+
+
+            var menuList = new List<string> {
+                " Add warehouse",
+                " Add product",
+                " Remove warehouse",
+                " Remove product",
+                " Move product",
+                " Split drop",
+                " Quit" };
+
+           
+
+            var enter = consoleMenu.ShowMenu("Warehouse Manager", menuList);
 
             try
             {
                 switch (enter)
                 {
-                    case "1":
+                    case 0:
                         AddWerehouse();
                         break;
 
-                    case "2":
+                    case 1:
                         AddProductToWerehouse();
                         break;
 
-                    case "3":
+                    case 2:
                         RemoveWarehouse();
                         break;
 
-                    case "4":
+                    case 3:
                         RemoveProduct();
                         break;
 
-                    case "5":
+                    case 4:
                         MoveProduct();
                         break;
 
+                    case 5:
+                        SplitDropMenu();
+                        break;
+
                     default:
-                        System.Console.WriteLine("idi nahuj");
+                        System.Console.WriteLine("No such option. Please choose from the list");
                         break;
                 }
             }
-            catch (WerehouseException e)
+            catch (Exception e)
             {
 
                 eMessage = e.Message;
@@ -77,7 +96,93 @@ public class Program
 
     */
 
-    private static void MoveProduct()
+    // nuzhen debug, sohranaet -1 capacity
+
+    // split beret kolichestvo snachala skolko mozhno polozhitj v main warehouse
+    // potom nuzhen spisok bez main , otsortirovanij po capacityLeft
+    // bratj capacityleft, i pihatj skolko lezet tovara
+    // delatj do teh por poka ne zakonchitsja amountLeft
+
+    public static void SplitDropMenu()
+    {
+        Console.WriteLine("Choose main warehouse");
+
+        var choosedWarehouse = ChooseWarehouses();
+
+        System.Console.WriteLine("Enter product");
+        var enterProductName = Console.ReadLine();
+
+        if (enterProductName.Length > 1)
+        {
+            Console.WriteLine("Amount: ");
+            if (int.TryParse(Console.ReadLine(), out int amount) && amount > 0)
+            {
+                SplitDrop(enterProductName, amount, choosedWarehouse);
+            }
+            else
+            {
+                Console.WriteLine("Please enter positive number");
+                Console.ReadLine();
+            }
+        }
+        else
+        {
+            System.Console.WriteLine("Must be more than 3 digits");
+        }
+    }
+
+    public static void SplitDrop(string productName, int amount, Warehouse? mainWarehouse = null)
+    {
+        var allWHCapacitySum = _werehouses.Sum(x => x.CapacityLeft());
+
+
+        if (allWHCapacitySum < amount)
+        {
+            Console.WriteLine("There is not enough space in all warehouses");
+            Console.ReadLine();
+            return;
+        }
+
+
+
+        var amountLeft = amount;
+
+        var werehousesForSplit = _werehouses;
+
+        if (mainWarehouse != null)
+        {
+            var mainWHcapacityLeft = mainWarehouse.CapacityLeft();
+
+            mainWarehouse.AddProduct(productName, mainWHcapacityLeft);
+            amountLeft -= mainWHcapacityLeft;
+            werehousesForSplit = werehousesForSplit.Where(x => x != mainWarehouse).ToList();
+        }
+
+
+
+        werehousesForSplit = werehousesForSplit.OrderByDescending(x => x.CapacityLeft()).ToList();
+
+        foreach (var sortedWarehouse in werehousesForSplit)
+        {
+            var capacityLeft = sortedWarehouse.CapacityLeft();
+
+            if (capacityLeft >= amountLeft)
+            {
+                sortedWarehouse.AddProduct(productName, amountLeft);
+                break;
+            }
+            else
+            {
+                sortedWarehouse.AddProduct(productName, capacityLeft);
+                amountLeft -= capacityLeft;
+            }
+
+        }
+        SaveWerehouseToFile();
+
+    }
+
+    public static void MoveProduct()
     {
         System.Console.WriteLine("Choose from");
         var fromWerehouse = ChooseWarehouses();
@@ -113,7 +218,7 @@ public class Program
         {
             try
             {
-                _werehouses = JsonSerializer.Deserialize<List<Werehouse>>(
+                _werehouses = JsonSerializer.Deserialize<List<Warehouse>>(
                     File.ReadAllText(werehousesJson)
                 );
             }
@@ -156,7 +261,7 @@ public class Program
         }
         else
         {
-            System.Console.WriteLine("Incorrect number");
+            System.Console.WriteLine("No such warehouse. Please choose from the list"); // i etu proverku mozhno polozhitj v chooseWarehouse s exception
         }
     }
 
@@ -166,31 +271,16 @@ public class Program
 
         if (werehouse != null)
         {
-            System.Console.WriteLine("Enter product");
-            var enterProductName = Console.ReadLine();
+            var productName = consoleMenu.AskString("Name Product");
+            var productAmount = consoleMenu.AskInt("Enter Amount");
 
-            if (enterProductName.Length > 1)
-            {
-                Console.WriteLine("Amount: ");
-                if (int.TryParse(Console.ReadLine(), out int amount))
-                {
-                    werehouse.AddProduct(enterProductName, amount);
-
-                    SaveWerehouseToFile();
-                }
-            }
-            else
-            {
-                System.Console.WriteLine("Must be more than 3 digits");
-            }
+            werehouse.AddProduct(productName, productAmount);
+            SaveWerehouseToFile();
         }
-        else
-        {
-            System.Console.WriteLine("Incorrect number");
-        }
+        
     }
 
-    public static Werehouse.Product ChooseProduct(Werehouse werehouse)
+    public static Warehouse.Product ChooseProduct(Warehouse werehouse)
     {
         System.Console.WriteLine("Choose product ");
         var products = werehouse.products.OrderBy(x => x.Name).ToList();
@@ -200,14 +290,17 @@ public class Program
 
         var enter = int.TryParse(Console.ReadLine(), out int enterInt);
 
-        if (!enter || enterInt >= i || enterInt <= 0) throw new WerehouseException("Incorrect product");
-
-        var exProduct = products.FirstOrDefault(x => x.Name == products[enterInt].Name);
-
-        if (exProduct == null) System.Console.WriteLine("No such product");
+        if (!enter || enterInt >= i || enterInt <= 0) throw new ProductException("No such product. Please choose from the list ");
 
 
-        return exProduct;
+        //var exProduct = products.FirstOrDefault(x => x.Name == products[enterInt].Name);
+
+        //if (exProduct == null) System.Console.WriteLine("No such product");
+
+
+        //return exProduct;
+
+        return products[enterInt];
 
 
     }
@@ -220,16 +313,19 @@ public class Program
         {
             var exProduct = ChooseProduct(werehouse);
 
-            if (exProduct != null)
-            {
-                werehouse.products.Remove(exProduct);
-                SaveWerehouseToFile();
-            }
+            //if (exProduct != null)
+            //{
+            //    werehouse.products.Remove(exProduct);
+            //    SaveWerehouseToFile();
+            //}
         }
+        else Console.WriteLine("No such warehouse. Please choose frome the list");
     }
 
-    private static Werehouse? ChooseWarehouses(Werehouse excludeWerehouse = null)
+    private static Warehouse? ChooseWarehouses(Warehouse excludeWerehouse = null)
     {
+
+
         var printWerehouses = _werehouses.OrderBy(x => x.Name).ToList();
 
         if (excludeWerehouse != null)
@@ -237,29 +333,26 @@ public class Program
             printWerehouses.Remove(excludeWerehouse);
         }
 
-        System.Console.WriteLine("Choose werehouse");
+        string title = "Choose warehouse";
+        var warehouseStringList = printWerehouses
+            .Select(x => new string($"{x.Name} [{x.CapacityUsed()}/{x.Capacity}]"));
 
-        // _werehouses.ForEach( x => System.Console.WriteLine(x.Name));
+        consoleMenu.DrawMenu(title, warehouseStringList.ToList());
 
-        for (int i = 0; i < printWerehouses.Count; i++)
+
+        var enterInt = consoleMenu.ShowMenu(title, warehouseStringList.ToList());
+
+        if (enterInt == -1)
         {
-
-            var productSum2 = printWerehouses[i].products.Sum(x => x.Counter);
-            System.Console.WriteLine($"{i}. {printWerehouses[i].Name}. Products sumarry = {productSum2}");
+            return null;
         }
 
-
-        var enter = int.TryParse(Console.ReadLine(), out int enterInt);
-
-        if (enter)
-        {
-            var werehouse = _werehouses.FirstOrDefault(x =>
+        var werehouse = _werehouses.FirstOrDefault(x =>
                 x.Name == printWerehouses[enterInt].Name
             );
-            return werehouse;
-        }
+        return werehouse;
 
-        return null;
+        
     }
 
     public static void AddWerehouse()
@@ -275,7 +368,19 @@ public class Program
             return;
         }
 
-        _werehouses.Add(new Werehouse() { Name = name, Capacity = 20 });
-        SaveWerehouseToFile();
+        Console.WriteLine("Choose capacity");
+        var enter = int.TryParse(Console.ReadLine(), out int intCapacity);
+        if (enter && intCapacity >= 0) // debug tut 
+        {
+            _werehouses.Add(new Warehouse(name, intCapacity));
+            SaveWerehouseToFile();
+        }
+        else
+        {
+            Console.WriteLine("Please set only positive number");
+            Console.ReadLine();
+        }
     }
 }
+
+
